@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KazRealty Index — мониторинг стоимости недвижимости РК</title>
+<style>
+  :root{
+    --bg:#f3f5f7;
+    --panel:#ffffff;
+    --border:#dde2e8;
+    --border-strong:#c6cdd6;
+    --text:#182233;
+    --text-muted:#5b6472;
+    --text-faint:#8792a1;
+    --navy:#132a4a;
+    --navy-dark:#0c1c33;
+    --accent:#2f5fa8;
+    --accent-light:#e8eef7;
+    --green:#187a4e;
+    --green-bg:#e5f4ec;
+    --red:#b93d2e;
+    --red-bg:#fbeae7;
+    --radius:8px;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Roboto Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:14px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent);}
+  button{font-family:inherit;}
+  ::selection{background:var(--accent-light);}
+
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  .num{font-family:var(--mono); font-variant-numeric:tabular-nums;}
+
+  /* ---------- Header ---------- */
+  header.top{
+    background:var(--navy);
+    color:#eef2f8;
+    padding:10px 20px;
+  }
+  .top-row{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    max-width:1440px; margin:0 auto;
+  }
+  .brand{display:flex; align-items:baseline; gap:10px;}
+  .brand h1{font-size:17px; margin:0; font-weight:700; letter-spacing:.2px;}
+  .brand .sub{font-size:12px; color:#aab6c8;}
+  .badges{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .badge{
+    font-size:11px; padding:3px 8px; border-radius:20px; font-weight:600; letter-spacing:.3px;
+  }
+  .badge.demo{background:#5a3b12; color:#ffd699; border:1px solid #8a5a1c;}
+  .badge.updated{background:#20345a; color:#cfe0f5; font-weight:500;}
+
+  /* ---------- Ticker ---------- */
+  .ticker-wrap{
+    background:var(--navy-dark);
+    border-top:1px solid #1e3454;
+    overflow-x:auto;
+    white-space:nowrap;
+  }
+  .ticker{
+    display:flex; gap:0; max-width:1440px; margin:0 auto; padding:0 20px;
+  }
+  .ticker-item{
+    display:flex; align-items:center; gap:8px;
+    padding:8px 18px; border-right:1px solid #1e3454; white-space:nowrap;
+  }
+  .ticker-item .city{color:#c7d3e5; font-size:12px;}
+  .ticker-item .price{font-family:var(--mono); font-size:13px; color:#fff; font-weight:600;}
+  .ticker-item .delta{font-family:var(--mono); font-size:12px; font-weight:600; padding:1px 6px; border-radius:4px;}
+  .delta.up{color:#3fcf8e; background:rgba(63,207,142,.12);}
+  .delta.down{color:#ff8a75; background:rgba(255,138,117,.12);}
+  .delta.flat{color:#aab6c8; background:rgba(170,182,200,.12);}
+
+  /* ---------- Layout ---------- */
+  .shell{max-width:1440px; margin:0 auto; padding:18px 20px 60px;}
+  .app-grid{display:grid; grid-template-columns:272px 1fr; gap:18px; align-items:start;}
+
+  .filters-toggle{display:none;}
+
+  /* ---------- Filter panel ---------- */
+  .panel{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+  }
+  .filters{padding:16px;}
+  .filters h2{font-size:13px; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin:0 0 14px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12px; font-weight:600; color:var(--text); margin-bottom:5px;}
+  .field .hint{font-size:11px; color:var(--text-faint); font-weight:400; display:block; margin-top:2px;}
+  select, .num-input{
+    width:100%; padding:7px 9px; border:1px solid var(--border-strong); border-radius:6px;
+    background:#fff; color:var(--text); font-size:13px; font-family:inherit;
+  }
+  select:disabled, .num-input:disabled{background:#f0f1f3; color:var(--text-faint); cursor:not-allowed;}
+  .range-row{display:flex; align-items:center; gap:6px;}
+  .range-row input{width:100%;}
+  .range-row span{color:var(--text-faint); font-size:12px;}
+
+  .chip-group{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip-group.disabled{opacity:.45; pointer-events:none;}
+  .chip{position:relative;}
+  .chip input{position:absolute; opacity:0; width:1px; height:1px;}
+  .chip label{
+    display:inline-block; padding:5px 10px; border:1px solid var(--border-strong); border-radius:20px;
+    font-size:12px; color:var(--text); cursor:pointer; user-select:none; background:#fff;
+    transition:background .1s, border-color .1s, color .1s;
+  }
+  .chip input:checked + label{background:var(--navy); border-color:var(--navy); color:#fff;}
+  .chip input:focus-visible + label{outline:2px solid var(--accent); outline-offset:2px;}
+  .chip input:disabled + label{cursor:not-allowed; color:var(--text-faint);}
+
+  .field.disabled label:not(.chip-label){color:var(--text-faint);}
+
+  .reset-btn{
+    width:100%; padding:9px; margin-top:4px; border:1px solid var(--border-strong); border-radius:6px;
+    background:#fff; color:var(--text); font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .reset-btn:hover{background:#f4f5f7;}
+
+  .result-count{
+    font-size:12px; color:var(--text-muted); padding:10px 16px; border-top:1px solid var(--border);
+  }
+  .result-count b{color:var(--text); font-family:var(--mono);}
+
+  /* ---------- Main column ---------- */
+  .main-col{display:flex; flex-direction:column; gap:18px; min-width:0;}
+
+  .kpi-grid{display:grid; grid-template-columns:repeat(5, 1fr); gap:12px;}
+  .kpi-card{
+    background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px;
+  }
+  .kpi-card .label{font-size:11.5px; color:var(--text-muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:.3px;}
+  .kpi-card .value{font-family:var(--mono); font-size:20px; font-weight:700; color:var(--navy); line-height:1.2;}
+  .kpi-card .value .unit{font-size:12px; font-weight:500; color:var(--text-muted); margin-left:2px;}
+  .kpi-card .delta-row{margin-top:6px; font-family:var(--mono); font-size:12px; font-weight:600;}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px;}
+  .card-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
+  .card-head h3{font-size:13.5px; margin:0; color:var(--text);}
+  .card-head .note{font-size:11.5px; color:var(--text-faint);}
+
+  .donut-row{display:grid; grid-template-columns:repeat(3, 1fr); gap:14px;}
+
+  .empty-state{
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    padding:40px 20px; color:var(--text-muted); gap:10px;
+  }
+  .empty-state .icon{font-size:28px;}
+  .empty-state button{
+    margin-top:6px; padding:8px 16px; border-radius:6px; border:1px solid var(--accent); background:var(--accent-light);
+    color:var(--accent); font-weight:600; cursor:pointer; font-size:13px;
+  }
+
+  svg.chart-svg{width:100%; height:auto; display:block; overflow:visible;}
+  .axis-label{font-size:10.5px; fill:var(--text-faint); font-family:var(--sans);}
+  .grid-line{stroke:var(--border); stroke-width:1;}
+  .line-path{fill:none; stroke:var(--accent); stroke-width:2.2;}
+  .area-path{fill:var(--accent); opacity:.08;}
+  .dot{fill:var(--accent); stroke:#fff; stroke-width:1.5; cursor:pointer;}
+  .bar-rect{fill:#9fb4d6; cursor:pointer;}
+  .bar-rect.highlight{fill:var(--accent);}
+  .bar-label{font-size:11.5px; fill:var(--text); font-family:var(--sans);}
+  .bar-value{font-size:11px; fill:var(--text-muted); font-family:var(--mono);}
+
+  .legend{display:flex; flex-direction:column; gap:6px; margin-top:10px;}
+  .legend-item{display:flex; align-items:center; gap:7px; font-size:12px;}
+  .legend-swatch{width:10px; height:10px; border-radius:2px; flex:none;}
+  .legend-label{flex:1; color:var(--text);}
+  .legend-value{font-family:var(--mono); color:var(--text-muted);}
+
+  .tooltip{
+    position:fixed; pointer-events:none; background:var(--navy-dark); color:#fff; font-size:12px;
+    padding:6px 9px; border-radius:5px; z-index:50; display:none; line-height:1.4; box-shadow:0 4px 14px rgba(0,0,0,.25);
+    font-family:var(--sans);
+  }
+  .tooltip .t-num{font-family:var(--mono);}
+
+  /* ---------- Table ---------- */
+  .table-wrap{overflow-x:auto;}
+  table.objects{width:100%; border-collapse:collapse; font-size:12.5px; min-width:920px;}
+  table.objects th{
+    text-align:left; padding:8px 10px; background:#f7f8fa; border-bottom:1px solid var(--border-strong);
+    font-size:11px; text-transform:uppercase; letter-spacing:.3px; color:var(--text-muted); white-space:nowrap; position:sticky; top:0;
+  }
+  table.objects td{padding:7px 10px; border-bottom:1px solid var(--border); white-space:nowrap; color:var(--text);}
+  table.objects td.num, table.objects th.num{font-family:var(--mono); text-align:right;}
+  table.objects tbody tr:hover{background:#f7f9fc;}
+  .src-tag{font-size:10.5px; background:#eef1f5; color:var(--text-muted); padding:2px 6px; border-radius:4px;}
+
+  .pagination{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; flex-wrap:wrap;}
+  .pagination .info{font-size:12px; color:var(--text-muted);}
+  .pagination .controls{display:flex; gap:6px; align-items:center;}
+  .pagination button{
+    padding:6px 12px; border:1px solid var(--border-strong); background:#fff; border-radius:6px; cursor:pointer; font-size:12.5px;
+  }
+  .pagination button:disabled{opacity:.4; cursor:not-allowed;}
+  .pagination .page-info{font-size:12.5px; font-family:var(--mono); color:var(--text-muted); padding:0 4px;}
+
+  footer.app-footer{
+    max-width:1440px; margin:0 auto; padding:0 20px 30px; color:var(--text-faint); font-size:11.5px;
+  }
+
+  @media (max-width:1180px){
+    .kpi-grid{grid-template-columns:repeat(3,1fr);}
+    .donut-row{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:900px){
+    .app-grid{grid-template-columns:1fr;}
+    .filters-toggle{
+      display:flex; align-items:center; justify-content:space-between; width:100%;
+      background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+      padding:11px 14px; font-weight:600; font-size:13px; cursor:pointer; color:var(--text); margin-bottom:12px;
+    }
+    .app-grid.filters-collapsed .panel.filters-panel{display:none;}
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:640px){
+    .kpi-grid{grid-template-columns:1fr 1fr;}
+    .donut-row{grid-template-columns:1fr;}
+    .top-row{flex-direction:column; align-items:flex-start;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <div class="brand">
+      <h1>KazRealty&nbsp;Index</h1>
+      <span class="sub">Мониторинг стоимости недвижимости и земельных участков РК</span>
+    </div>
+    <div class="badges">
+      <span class="badge demo">Демонстрационные данные</span>
+      <span class="badge updated" id="updated-badge">Обновлено: —</span>
+    </div>
+  </div>
+</header>
+
+<div class="ticker-wrap">
+  <div class="ticker" id="ticker"></div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<div class="shell">
+
+  <button class="filters-toggle" id="filters-toggle" aria-expanded="true">
+    <span>Фильтры</span><span id="filters-toggle-icon">▾</span>
+  </button>
+
+  <div class="app-grid" id="app-grid">
+
+    <div class="panel filters-panel">
+      <div class="filters">
+        <h2>Фильтры</h2>
+
+        <div class="field">
+          <label for="f-region">Регион</label>
+          <select id="f-region"></select>
+        </div>
+
+        <div class="field">
+          <label for="f-locality">Населённый пункт</label>
+          <select id="f-locality"></select>
+        </div>
+
+        <div class="field">
+          <label for="f-type">Вид недвижимости</label>
+          <select id="f-type">
+            <option value="">Все виды</option>
+            <option>Квартира</option>
+            <option>Частный дом</option>
+            <option>Земельный участок</option>
+            <option>Коммерческая недвижимость</option>
+          </select>
+        </div>
+
+        <div class="field" id="field-year">
+          <label>Год постройки <span class="hint">неприменимо к земельным участкам</span></label>
+          <div class="range-row">
+            <input type="number" class="num-input" id="f-year-from" placeholder="от" min="1960" max="2025">
+            <span>—</span>
+            <input type="number" class="num-input" id="f-year-to" placeholder="до" min="1960" max="2025">
+          </div>
+        </div>
+
+        <div class="field" id="field-walls">
+          <label>Материал стен <span class="hint">неприменимо к земельным участкам</span></label>
+          <div class="chip-group" id="f-walls"></div>
+        </div>
+
+        <div class="field" id="field-rooms">
+          <label>Количество комнат <span class="hint">только для квартир и домов</span></label>
+          <div class="chip-group" id="f-rooms"></div>
+        </div>
+
+        <div class="field" id="field-land">
+          <label for="f-land">Целевое назначение участка <span class="hint">активно при виде «Земельный участок»</span></label>
+          <select id="f-land">
+            <option value="">Любое назначение</option>
+          </select>
+        </div>
+
+        <button class="reset-btn" id="reset-btn">Сбросить фильтры</button>
+      </div>
+      <div class="result-count">Найдено объектов: <b id="result-count">0</b></div>
+    </div>
+
+    <div class="main-col">
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Динамика средней цены</h3>
+          <span class="note">помесячно, 24&nbsp;мес., по текущим фильтрам</span>
+        </div>
+        <div id="line-chart-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Сравнение по регионам</h3>
+          <span class="note">топ‑10 по средней цене · по виду недвижимости, независимо от фильтра региона</span>
+        </div>
+        <div id="bar-chart-wrap"></div>
+      </div>
+
+      <div class="donut-row">
+        <div class="card">
+          <div class="card-head"><h3>По виду недвижимости</h3></div>
+          <div id="donut-type-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>По материалу стен</h3></div>
+          <div id="donut-wall-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>По количеству комнат</h3></div>
+          <div id="donut-rooms-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Таблица объектов</h3>
+          <span class="note" id="table-note"></span>
+        </div>
+        <div id="table-wrap"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<footer class="app-footer">
+  KazRealty Index — прототип (Этап 0). Набор данных синтетический (~600 объектов, 24&nbsp;мес. истории, 17&nbsp;регионов + города республиканского значения), сгенерирован исключительно для отработки UX, фильтрации и визуализации. Не является официальной статистикой.
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     1. СПРАВОЧНИКИ И ГЕНЕРАЦИЯ СИНТЕТИЧЕСКИХ ДАННЫХ
+     ========================================================= */
+
+  const TODAY = new Date("2026-07-23T00:00:00");
+
+  const REGIONS = [
+    {name:"г. Астана", city:true, flatBase:650, growth:0.0110, localities:["Есильский р-н","Алматы р-н","Сарыаркинский р-н","Байконурский р-н","Нура р-н"]},
+    {name:"г. Алматы", city:true, flatBase:850, growth:0.0100, localities:["Бостандыкский р-н","Медеуский р-н","Алмалинский р-н","Ауэзовский р-н","Наурызбайский р-н","Турксибский р-н"]},
+    {name:"г. Шымкент", city:true, flatBase:380, growth:0.0090, localities:["Абайский р-н","Аль-Фарабийский р-н","Каратауский р-н","Енбекшинский р-н"]},
+    {name:"Абайская область", flatBase:220, growth:0.0070, localities:["Семей","Аягоз","Курчатов"]},
+    {name:"Акмолинская область", flatBase:200, growth:0.0070, localities:["Кокшетау","Степногорск","Атбасар"]},
+    {name:"Актюбинская область", flatBase:230, growth:0.0075, localities:["Актобе","Хромтау","Кандыагаш"]},
+    {name:"Алматинская область", flatBase:350, growth:0.0090, localities:["Конаев","Талгар","Есик"]},
+    {name:"Атырауская область", flatBase:420, growth:0.0095, localities:["Атырау","Кульсары","Индербор"]},
+    {name:"Восточно-Казахстанская область", flatBase:210, growth:0.0070, localities:["Öскемен","Риддер","Зыряновск"]},
+    {name:"Жамбылская область", flatBase:190, growth:0.0060, localities:["Тараз","Каратау","Шу"]},
+    {name:"Жетысуская область", flatBase:230, growth:0.0065, localities:["Талдыкорган","Текели","Сарканд"]},
+    {name:"Западно-Казахстанская область", flatBase:210, growth:0.0065, localities:["Уральск","Аксай","Чапаев"]},
+    {name:"Карагандинская область", flatBase:240, growth:0.0075, localities:["Караганда","Темиртау","Балхаш"]},
+    {name:"Костанайская область", flatBase:200, growth:0.0065, localities:["Костанай","Рудный","Лисаковск"]},
+    {name:"Кызылординская область", flatBase:210, growth:0.0065, localities:["Кызылорда","Аральск","Шиели"]},
+    {name:"Мангистауская область", flatBase:400, growth:0.0095, localities:["Актау","Жанаозен","Форт-Шевченко"]},
+    {name:"Павлодарская область", flatBase:220, growth:0.0070, localities:["Павлодар","Экибастуз","Аксу"]},
+    {name:"Северо-Казахстанская область", flatBase:180, growth:0.0060, localities:["Петропавловск","Булаево","Мамлютка"]},
+    {name:"Туркестанская область", flatBase:200, growth:0.0070, localities:["Туркестан","Кентау","Арыс"]},
+    {name:"Улытауская область", flatBase:190, growth:0.0065, localities:["Жезказган","Сатпаев","Каражал"]},
+  ];
+  REGIONS.forEach(r=>{ r.landBase = r.flatBase * (5.5 + Math.random()*1.5); });
+
+  const TYPES = ["Квартира","Частный дом","Земельный участок","Коммерческая недвижимость"];
+  const TYPE_WEIGHTS = [0.45,0.20,0.20,0.15];
+  const WALL_MATERIALS = ["Кирпич","Панель","Монолит","Блок","Дерево"];
+  const WALL_WEIGHTS = [0.30,0.25,0.20,0.15,0.10];
+  const ROOMS_OPTIONS = ["1","2","3","4","5+"];
+  const LAND_PURPOSES = ["ИЖС","Сельхозназначение","Коммерческое","Промышленное","Дачное (СНТ)"];
+
+  const ROOMS_AREA = {"1":[32,45],"2":[48,65],"3":[68,92],"4":[95,125],"5+":[125,190]};
+
+  function randInt(a,b){ return Math.floor(a + Math.random()*(b-a+1)); }
+  function choice(arr){ return arr[randInt(0, arr.length-1)]; }
+  function weightedChoice(items, weights){
+    const total = weights.reduce((a,b)=>a+b,0);
+    let r = Math.random()*total;
+    for(let i=0;i<items.length;i++){
+      r -= weights[i];
+      if(r<=0) return items[i];
+    }
+    return items[items.length-1];
+  }
+  function addDays(date, days){ const d=new Date(date); d.setDate(d.getDate()-days); return d; }
+  function fmtDate(d){
+    const dd=String(d.getDate()).padStart(2,"0");
+    const mm=String(d.getMonth()+1).padStart(2,"0");
+    return `${dd}.${mm}.${d.getFullYear()}`;
+  }
+  function monthKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
+  const MONTH_SHORT = ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+
+  function generateData(n){
+    const out = [];
+    for(let i=0;i<n;i++){
+      const region = choice(REGIONS);
+      const locality = choice(region.localities);
+      const type = weightedChoice(TYPES, TYPE_WEIGHTS);
+      const monthsAgo = randInt(0,23);
+      const daysAgo = monthsAgo*30 + randInt(0,29);
+      const date = addDays(TODAY, daysAgo);
+      const growthFactor = Math.pow(1+region.growth, 23-monthsAgo);
+      const noise = 0.85 + Math.random()*0.30;
+
+      let area, unitBase, year_built=null, wall_material=null, rooms=null, land_purpose=null;
+
+      if(type==="Земельный участок"){
+        area = randInt(4,50);
+        unitBase = region.landBase;
+        land_purpose = choice(LAND_PURPOSES);
+      } else if(type==="Квартира"){
+        rooms = weightedChoice(ROOMS_OPTIONS,[0.15,0.30,0.30,0.15,0.10]);
+        const [lo,hi] = ROOMS_AREA[rooms];
+        area = randInt(lo,hi);
+        unitBase = region.flatBase;
+        year_built = randInt(1960,2025);
+        wall_material = weightedChoice(WALL_MATERIALS, WALL_WEIGHTS);
+      } else if(type==="Частный дом"){
+        rooms = weightedChoice(ROOMS_OPTIONS,[0.05,0.15,0.30,0.30,0.20]);
+        area = randInt(80,300);
+        unitBase = region.flatBase*0.80;
+        year_built = randInt(1960,2025);
+        wall_material = weightedChoice(WALL_MATERIALS, WALL_WEIGHTS);
+      } else { // Коммерческая недвижимость
+        area = randInt(40,500);
+        unitBase = region.flatBase*1.35;
+        year_built = randInt(1960,2025);
+        wall_material = weightedChoice(WALL_MATERIALS, WALL_WEIGHTS);
+      }
+
+      const pricePerUnit = Math.round(unitBase*1000*growthFactor*noise/100)*100;
+      const price = Math.round(pricePerUnit*area/1000)*1000;
+
+      out.push({
+        region: region.name,
+        locality,
+        type,
+        year_built,
+        wall_material,
+        rooms,
+        land_purpose,
+        area,
+        price,
+        price_per_unit: pricePerUnit,
+        date,
+        source: "Синтетические данные (демо)"
+      });
+    }
+    return out;
+  }
+
+  const DATA = generateData(600);
+
+  /* =========================================================
+     2. УТИЛИТЫ ФОРМАТИРОВАНИЯ
+     ========================================================= */
+
+  function fmtTenge(n){
+    if(n==null || isNaN(n)) return "—";
+    return Math.round(n).toLocaleString("ru-RU") + " ₸";
+  }
+  function fmtCompact(n){
+    if(n==null || isNaN(n)) return "—";
+    if(Math.abs(n)>=1e6) return (n/1e6).toFixed(2).replace(/\.00$/,"") + " млн ₸";
+    if(Math.abs(n)>=1e3) return (n/1e3).toFixed(0) + " тыс ₸";
+    return Math.round(n) + " ₸";
+  }
+  function median(arr){
+    if(!arr.length) return null;
+    const s = [...arr].sort((a,b)=>a-b);
+    const mid = Math.floor(s.length/2);
+    return s.length%2 ? s[mid] : (s[mid-1]+s[mid])/2;
+  }
+  function mean(arr){
+    if(!arr.length) return null;
+    return arr.reduce((a,b)=>a+b,0)/arr.length;
+  }
+  function deltaBadge(pct){
+    if(pct==null || isNaN(pct)) return `<span class="num" style="color:var(--text-faint)">н/д</span>`;
+    const cls = pct>0.05 ? "up" : pct<-0.05 ? "down" : "flat";
+    const arrow = pct>0.05 ? "▲" : pct<-0.05 ? "▼" : "▬";
+    const color = cls==="up" ? "var(--green)" : cls==="down" ? "var(--red)" : "var(--text-faint)";
+    return `<span class="num" style="color:${color}">${arrow} ${pct>0?"+":""}${pct.toFixed(1)}%</span>`;
+  }
+
+  function computeDelta12(records, field){
+    const recent = records.filter(r=>{
+      const d=(TODAY-r.date)/86400000;
+      return d>=0 && d<=180;
+    });
+    const prior = records.filter(r=>{
+      const d=(TODAY-r.date)/86400000;
+      return d>=365 && d<=545;
+    });
+    if(recent.length<2 || prior.length<2) return null;
+    const a = mean(recent.map(r=>r[field]));
+    const b = mean(prior.map(r=>r[field]));
+    if(!b) return null;
+    return (a/b - 1)*100;
+  }
+
+  /* =========================================================
+     3. ТИКЕР (глобальный, не зависит от фильтров)
+     ========================================================= */
+
+  function renderTicker(){
+    const cities = ["г. Астана","г. Алматы","г. Шымкент","Атырауская область","Мангистауская область"];
+    const el = document.getElementById("ticker");
+    el.innerHTML = cities.map(name=>{
+      const recs = DATA.filter(r=>r.region===name && r.type==="Квартира");
+      const avg = mean(recs.map(r=>r.price_per_unit));
+      const delta = computeDelta12(recs, "price_per_unit");
+      const cls = delta==null ? "flat" : delta>0.05 ? "up" : delta<-0.05 ? "down" : "flat";
+      const arrow = delta==null ? "▬" : delta>0.05 ? "▲" : delta<-0.05 ? "▼" : "▬";
+      const deltaTxt = delta==null ? "н/д" : `${delta>0?"+":""}${delta.toFixed(1)}%`;
+      return `<div class="ticker-item">
+        <span class="city">${name.replace("область","обл.")}</span>
+        <span class="price">${avg?Math.round(avg).toLocaleString("ru-RU"):"—"} ₸/м²</span>
+        <span class="delta ${cls}">${arrow} ${deltaTxt}</span>
+      </div>`;
+    }).join("");
+  }
+
+  document.getElementById("updated-badge").textContent = "Обновлено: " + fmtDate(TODAY);
+
+  /* =========================================================
+     4. СОСТОЯНИЕ ФИЛЬТРОВ
+     ========================================================= */
+
+  const state = {
+    region:"", locality:"", type:"",
+    yearFrom:"", yearTo:"",
+    walls:new Set(), rooms:new Set(), landPurpose:"",
+    page:1
+  };
+  const PAGE_SIZE = 15;
+
+  const elRegion = document.getElementById("f-region");
+  const elLocality = document.getElementById("f-locality");
+  const elType = document.getElementById("f-type");
+  const elYearFrom = document.getElementById("f-year-from");
+  const elYearTo = document.getElementById("f-year-to");
+  const elWalls = document.getElementById("f-walls");
+  const elRooms = document.getElementById("f-rooms");
+  const elLand = document.getElementById("f-land");
+  const fieldYear = document.getElementById("field-year");
+  const fieldWalls = document.getElementById("field-walls");
+  const fieldRooms = document.getElementById("field-rooms");
+  const fieldLand = document.getElementById("field-land");
+
+  function populateStaticSelects(){
+    elRegion.innerHTML = `<option value="">Все регионы</option>` +
+      REGIONS.map(r=>`<option value="${r.name}">${r.name}</option>`).join("");
+
+    elWalls.innerHTML = WALL_MATERIALS.map((m,i)=>`
+      <div class="chip">
+        <input type="checkbox" id="wall-${i}" value="${m}">
+        <label for="wall-${i}">${m}</label>
+      </div>`).join("");
+
+    elRooms.innerHTML = ROOMS_OPTIONS.map((r,i)=>`
+      <div class="chip">
+        <input type="checkbox" id="room-${i}" value="${r}">
+        <label for="room-${i}">${r}</label>
+      </div>`).join("");
+
+    elLand.innerHTML = `<option value="">Любое назначение</option>` +
+      LAND_PURPOSES.map(p=>`<option value="${p}">${p}</option>`).join("");
+  }
+  populateStaticSelects();
+
+  function populateLocalitySelect(){
+    const region = REGIONS.find(r=>r.name===state.region);
+    const list = region ? region.localities : REGIONS.flatMap(r=>r.localities);
+    const current = state.locality;
+    const uniq = [...new Set(list)];
+    elLocality.innerHTML = `<option value="">Все населённые пункты</option>` +
+      uniq.map(l=>`<option value="${l}">${l}</option>`).join("");
+    if(uniq.includes(current)){ elLocality.value = current; } else { state.locality=""; elLocality.value=""; }
+  }
+  populateLocalitySelect();
+
+  function updateFilterAvailability(){
+    const isLand = state.type === "Земельный участок";
+    const isCommercial = state.type === "Коммерческая недвижимость";
+
+    // Год постройки — недоступно для земли
+    elYearFrom.disabled = isLand;
+    elYearTo.disabled = isLand;
+    fieldYear.classList.toggle("disabled", isLand);
+    if(isLand){ state.yearFrom=""; state.yearTo=""; elYearFrom.value=""; elYearTo.value=""; }
+
+    // Материал стен — недоступно для земли
+    fieldWalls.classList.toggle("disabled", isLand);
+    elWalls.classList.toggle("disabled", isLand);
+    elWalls.querySelectorAll("input").forEach(inp=>{
+      inp.disabled = isLand;
+      if(isLand) inp.checked = false;
+    });
+    if(isLand) state.walls.clear();
+
+    // Комнаты — недоступно для земли и коммерческой
+    const roomsOff = isLand || isCommercial;
+    fieldRooms.classList.toggle("disabled", roomsOff);
+    elRooms.classList.toggle("disabled", roomsOff);
+    elRooms.querySelectorAll("input").forEach(inp=>{
+      inp.disabled = roomsOff;
+      if(roomsOff) inp.checked = false;
+    });
+    if(roomsOff) state.rooms.clear();
+
+    // Целевое назначение земли — активно только для земли
+    elLand.disabled = !isLand;
+    fieldLand.classList.toggle("disabled", !isLand);
+    if(!isLand){ state.landPurpose=""; elLand.value=""; }
+  }
+  updateFilterAvailability();
+
+  /* =========================================================
+     5. ФИЛЬТРАЦИЯ ДАННЫХ
+     ========================================================= */
+
+  function getFiltered(opts){
+    opts = opts || {};
+    return DATA.filter(r=>{
+      if(!opts.ignoreRegion){
+        if(state.region && r.region!==state.region) return false;
+        if(state.locality && r.locality!==state.locality) return false;
+      }
+      if(state.type && r.type!==state.type) return false;
+      if(state.yearFrom && (r.year_built==null || r.year_built < Number(state.yearFrom))) return false;
+      if(state.yearTo && (r.year_built==null || r.year_built > Number(state.yearTo))) return false;
+      if(state.walls.size && (!r.wall_material || !state.walls.has(r.wall_material))) return false;
+      if(state.rooms.size && (!r.rooms || !state.rooms.has(r.rooms))) return false;
+      if(state.landPurpose && r.land_purpose!==state.landPurpose) return false;
+      return true;
+    });
+  }
+
+  /* =========================================================
+     6. SVG-ГРАФИКИ (без внешних библиотек)
+     ========================================================= */
+
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const tooltip = document.getElementById("tooltip");
+
+  function showTooltip(evt, html){
+    tooltip.innerHTML = html;
+    tooltip.style.display = "block";
+    const x = evt.clientX, y = evt.clientY;
+    tooltip.style.left = Math.min(x+14, window.innerWidth-220) + "px";
+    tooltip.style.top = (y+14) + "px";
+  }
+  function hideTooltip(){ tooltip.style.display = "none"; }
+
+  function emptyPlaceholder(container, text){
+    container.innerHTML = `<div class="empty-state" style="padding:26px 10px;">
+      <div class="icon">—</div><div>${text || "Нет данных по заданным фильтрам"}</div>
+    </div>`;
+  }
+
+  function renderLineChart(container, points){
+    // points: [{key, label, value}] chronological, oldest -> newest
+    container.innerHTML = "";
+    if(!points.length){ emptyPlaceholder(container,"Недостаточно данных для построения графика"); return; }
+    const W=900,H=280,padL=64,padR=20,padT=16,padB=32;
+    const plotW=W-padL-padR, plotH=H-padT-padB;
+    const values = points.map(p=>p.value);
+    let min=Math.min(...values), max=Math.max(...values);
+    if(min===max){ min-=1; max+=1; }
+    const pad=(max-min)*0.12; min-=pad; max+=pad;
+
+    const svg = document.createElementNS(SVGNS,"svg");
+    svg.setAttribute("class","chart-svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    const gridN=4;
+    for(let i=0;i<=gridN;i++){
+      const y = padT + plotH - (plotH*i/gridN);
+      const val = min + (max-min)*i/gridN;
+      const line = document.createElementNS(SVGNS,"line");
+      line.setAttribute("x1",padL); line.setAttribute("x2",W-padR);
+      line.setAttribute("y1",y); line.setAttribute("y2",y);
+      line.setAttribute("class","grid-line");
+      svg.appendChild(line);
+      const t = document.createElementNS(SVGNS,"text");
+      t.setAttribute("x",padL-8); t.setAttribute("y",y+4);
+      t.setAttribute("text-anchor","end"); t.setAttribute("class","axis-label");
+      t.textContent = fmtCompact(val);
+      svg.appendChild(t);
+    }
+
+    const xFor = i => padL + (points.length>1 ? plotW*i/(points.length-1) : plotW/2);
+    const yFor = v => padT + plotH - (plotH*(v-min)/(max-min));
+
+    let d = "", areaD = "";
+    points.forEach((p,i)=>{
+      const x=xFor(i), y=yFor(p.value);
+      d += (i===0?"M":"L") + x + "," + y + " ";
+    });
+    areaD = `M${xFor(0)},${padT+plotH} ` + points.map((p,i)=>`L${xFor(i)},${yFor(p.value)}`).join(" ") + ` L${xFor(points.length-1)},${padT+plotH} Z`;
+
+    const area = document.createElementNS(SVGNS,"path");
+    area.setAttribute("d",areaD); area.setAttribute("class","area-path");
+    svg.appendChild(area);
+
+    const path = document.createElementNS(SVGNS,"path");
+    path.setAttribute("d",d); path.setAttribute("class","line-path");
+    svg.appendChild(path);
+
+    points.forEach((p,i)=>{
+      const x=xFor(i), y=yFor(p.value);
+      const c = document.createElementNS(SVGNS,"circle");
+      c.setAttribute("cx",x); c.setAttribute("cy",y); c.setAttribute("r",3.4);
+      c.setAttribute("class","dot");
+      c.addEventListener("mousemove",(e)=>showTooltip(e, `${p.label}<br><span class="t-num">${fmtTenge(p.value)}</span>`));
+      c.addEventListener("mouseleave", hideTooltip);
+      svg.appendChild(c);
+
+      if(i%3===0 || i===points.length-1){
+        const t = document.createElementNS(SVGNS,"text");
+        t.setAttribute("x",x); t.setAttribute("y",H-8);
+        t.setAttribute("text-anchor","middle"); t.setAttribute("class","axis-label");
+        t.textContent = p.label;
+        svg.appendChild(t);
+      }
+    });
+
+    container.appendChild(svg);
+  }
+
+  function renderBarChart(container, items, highlightName){
+    container.innerHTML = "";
+    if(!items.length){ emptyPlaceholder(container,"Нет данных для сравнения"); return; }
+    const rowH=26, gap=8;
+    const W=900, padL=210, padR=70, padT=6;
+    const H = padT*2 + items.length*(rowH+gap);
+    const plotW = W-padL-padR;
+    const max = Math.max(...items.map(i=>i.value));
+
+    const svg = document.createElementNS(SVGNS,"svg");
+    svg.setAttribute("class","chart-svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    items.forEach((it,i)=>{
+      const y = padT + i*(rowH+gap);
+      const w = max>0 ? plotW*it.value/max : 0;
+
+      const label = document.createElementNS(SVGNS,"text");
+      label.setAttribute("x", padL-10); label.setAttribute("y", y+rowH/2+4);
+      label.setAttribute("text-anchor","end"); label.setAttribute("class","bar-label");
+      label.textContent = it.name.length>26 ? it.name.slice(0,24)+"…" : it.name;
+      svg.appendChild(label);
+
+      const bg = document.createElementNS(SVGNS,"rect");
+      bg.setAttribute("x",padL); bg.setAttribute("y",y); bg.setAttribute("width",plotW); bg.setAttribute("height",rowH);
+      bg.setAttribute("fill","#f1f3f6");
+      svg.appendChild(bg);
+
+      const rect = document.createElementNS(SVGNS,"rect");
+      rect.setAttribute("x",padL); rect.setAttribute("y",y); rect.setAttribute("width",w); rect.setAttribute("height",rowH);
+      rect.setAttribute("class","bar-rect" + (it.name===highlightName ? " highlight" : ""));
+      rect.addEventListener("mousemove",(e)=>showTooltip(e, `${it.name}<br><span class="t-num">${fmtTenge(it.value)}</span>`));
+      rect.addEventListener("mouseleave", hideTooltip);
+      svg.appendChild(rect);
+
+      const val = document.createElementNS(SVGNS,"text");
+      val.setAttribute("x", padL+w+8); val.setAttribute("y", y+rowH/2+4);
+      val.setAttribute("class","bar-value");
+      val.textContent = fmtCompact(it.value);
+      svg.appendChild(val);
+    });
+
+    container.appendChild(svg);
+  }
+
+  const DONUT_COLORS = ["#2f5fa8","#5b9bd5","#8fb4e3","#c96a4e","#e0a458","#7fb069","#b490c0","#6c7a91"];
+
+  function renderDonut(container, items){
+    container.innerHTML = "";
+    if(!items.length){ emptyPlaceholder(container,"Нет данных"); return; }
+    const total = items.reduce((a,b)=>a+b.value,0);
+    const size=180, cx=90, cy=90, rOuter=80, rInner=48;
+
+    const svg = document.createElementNS(SVGNS,"svg");
+    svg.setAttribute("class","chart-svg");
+    svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    svg.style.maxWidth = "220px";
+    svg.style.margin = "0 auto";
+    svg.style.display = "block";
+
+    let angle=0;
+    items.forEach((it,i)=>{
+      const frac = total>0 ? it.value/total : 0;
+      const sweep = frac*360;
+      if(sweep>0){
+        const path = document.createElementNS(SVGNS,"path");
+        path.setAttribute("d", arcPath(cx,cy,rOuter,rInner,angle,angle+sweep));
+        path.setAttribute("fill", DONUT_COLORS[i%DONUT_COLORS.length]);
+        path.style.cursor="pointer";
+        path.addEventListener("mousemove",(e)=>showTooltip(e, `${it.label}<br><span class="t-num">${it.value} (${(frac*100).toFixed(1)}%)</span>`));
+        path.addEventListener("mouseleave", hideTooltip);
+        svg.appendChild(path);
+      }
+      angle += sweep;
+    });
+
+    const centerText = document.createElementNS(SVGNS,"text");
+    centerText.setAttribute("x",cx); centerText.setAttribute("y",cy-2);
+    centerText.setAttribute("text-anchor","middle");
+    centerText.setAttribute("class","num");
+    centerText.setAttribute("style","font-size:19px; font-weight:700; fill:var(--navy);");
+    centerText.textContent = total;
+    svg.appendChild(centerText);
+    const centerSub = document.createElementNS(SVGNS,"text");
+    centerSub.setAttribute("x",cx); centerSub.setAttribute("y",cy+15);
+    centerSub.setAttribute("text-anchor","middle"); centerSub.setAttribute("class","axis-label");
+    centerSub.textContent = "объектов";
+    svg.appendChild(centerSub);
+
+    container.appendChild(svg);
+
+    const legend = document.createElement("div");
+    legend.className = "legend";
+    legend.innerHTML = items.map((it,i)=>{
+      const frac = total>0 ? (it.value/total*100) : 0;
+      return `<div class="legend-item">
+        <span class="legend-swatch" style="background:${DONUT_COLORS[i%DONUT_COLORS.length]}"></span>
+        <span class="legend-label">${it.label}</span>
+        <span class="legend-value">${it.value} · ${frac.toFixed(1)}%</span>
+      </div>`;
+    }).join("");
+    container.appendChild(legend);
+  }
+
+  function polarToCartesian(cx,cy,r,angleDeg){
+    const rad = (angleDeg-90)*Math.PI/180;
+    return {x: cx + r*Math.cos(rad), y: cy + r*Math.sin(rad)};
+  }
+  function arcPath(cx,cy,rOuter,rInner,startAngle,endAngle){
+    const a0 = Math.min(endAngle, startAngle+359.999);
+    const p1 = polarToCartesian(cx,cy,rOuter,a0);
+    const p2 = polarToCartesian(cx,cy,rOuter,startAngle);
+    const p3 = polarToCartesian(cx,cy,rInner,startAngle);
+    const p4 = polarToCartesian(cx,cy,rInner,a0);
+    const largeArc = (a0-startAngle) > 180 ? 1 : 0;
+    return `M ${p1.x} ${p1.y} A ${rOuter} ${rOuter} 0 ${largeArc} 0 ${p2.x} ${p2.y} L ${p3.x} ${p3.y} A ${rInner} ${rInner} 0 ${largeArc} 1 ${p4.x} ${p4.y} Z`;
+  }
+
+  /* =========================================================
+     7. РЕНДЕР KPI
+     ========================================================= */
+
+  function renderKPIs(filtered){
+    const grid = document.getElementById("kpi-grid");
+    const count = filtered.length;
+    const avgPrice = mean(filtered.map(r=>r.price));
+    const medPrice = median(filtered.map(r=>r.price));
+
+    const isLand = state.type === "Земельный участок";
+    const unitRecords = isLand ? filtered : filtered.filter(r=>r.type!=="Земельный участок");
+    const unitLabel = isLand ? "/сотка" : "/м²";
+    const sumArea = unitRecords.reduce((a,r)=>a+r.area,0);
+    const sumPrice = unitRecords.reduce((a,r)=>a+r.price,0);
+    const avgPerUnit = sumArea>0 ? sumPrice/sumArea : null;
+
+    const deltaPrice = computeDelta12(filtered, "price");
+
+    grid.innerHTML = `
+      <div class="kpi-card">
+        <div class="label">Средняя цена</div>
+        <div class="value">${count?fmtCompact(avgPrice):"—"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Медианная цена</div>
+        <div class="value">${count?fmtCompact(medPrice):"—"}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Цена за ед. площади</div>
+        <div class="value">${avgPerUnit?fmtCompact(avgPerUnit):"—"}<span class="unit">${unitLabel}</span></div>
+        ${!isLand && unitRecords.length!==filtered.length ? `<div class="delta-row" style="color:var(--text-faint); font-weight:400;">без участков</div>` : ""}
+      </div>
+      <div class="kpi-card">
+        <div class="label">Найдено объектов</div>
+        <div class="value">${count}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="label">Δ за 12 мес.</div>
+        <div class="value" style="font-size:16px;">${deltaBadge(deltaPrice)}</div>
+      </div>
+    `;
+    document.getElementById("result-count").textContent = count;
+  }
+
+  /* =========================================================
+     8. РЕНДЕР ГРАФИКОВ / ТАБЛИЦЫ
+     ========================================================= */
+
+  function renderLine(filtered){
+    const buckets = new Map();
+    filtered.forEach(r=>{
+      const k = monthKey(r.date);
+      if(!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push(r.price);
+    });
+    // строим 24 месяца назад -> сегодня, чтобы график был непрерывным
+    const points = [];
+    for(let i=23;i>=0;i--){
+      const d = new Date(TODAY.getFullYear(), TODAY.getMonth()-i, 1);
+      const k = monthKey(d);
+      const arr = buckets.get(k);
+      if(arr && arr.length){
+        points.push({key:k, label:`${MONTH_SHORT[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`, value: mean(arr)});
+      }
+    }
+    renderLineChart(document.getElementById("line-chart-wrap"), points);
+  }
+
+  function renderRegionBar(filteredIgnoreRegion){
+    const map = new Map();
+    filteredIgnoreRegion.forEach(r=>{
+      if(!map.has(r.region)) map.set(r.region, []);
+      map.get(r.region).push(r.price);
+    });
+    let items = [...map.entries()].map(([name, arr])=>({name, value: mean(arr)}));
+    items.sort((a,b)=>b.value-a.value);
+    items = items.slice(0,10);
+    renderBarChart(document.getElementById("bar-chart-wrap"), items, state.region);
+  }
+
+  function renderDonuts(filtered){
+    const byType = new Map();
+    filtered.forEach(r=>byType.set(r.type, (byType.get(r.type)||0)+1));
+    renderDonut(document.getElementById("donut-type-wrap"),
+      TYPES.map(t=>({label:t, value: byType.get(t)||0})).filter(x=>x.value>0));
+
+    const byWall = new Map();
+    filtered.forEach(r=>{ if(r.wall_material) byWall.set(r.wall_material, (byWall.get(r.wall_material)||0)+1); });
+    renderDonut(document.getElementById("donut-wall-wrap"),
+      WALL_MATERIALS.map(m=>({label:m, value: byWall.get(m)||0})).filter(x=>x.value>0));
+
+    const byRooms = new Map();
+    filtered.forEach(r=>{ if(r.rooms) byRooms.set(r.rooms, (byRooms.get(r.rooms)||0)+1); });
+    renderDonut(document.getElementById("donut-rooms-wrap"),
+      ROOMS_OPTIONS.map(rm=>({label:rm+" комн.", value: byRooms.get(rm)||0})).filter(x=>x.value>0));
+  }
+
+  function renderTable(filtered){
+    const wrap = document.getElementById("table-wrap");
+    const note = document.getElementById("table-note");
+    if(!filtered.length){
+      wrap.innerHTML = "";
+      note.textContent = "";
+      return;
+    }
+    const sorted = [...filtered].sort((a,b)=>b.date-a.date);
+    const totalPages = Math.max(1, Math.ceil(sorted.length/PAGE_SIZE));
+    if(state.page>totalPages) state.page = totalPages;
+    const start = (state.page-1)*PAGE_SIZE;
+    const pageItems = sorted.slice(start, start+PAGE_SIZE);
+
+    note.textContent = `24 мес. истории`;
+
+    const rows = pageItems.map(r=>`
+      <tr>
+        <td>${r.region}</td>
+        <td>${r.locality}</td>
+        <td>${r.type}</td>
+        <td class="num">${r.year_built ?? "—"}</td>
+        <td>${r.wall_material ?? "—"}</td>
+        <td class="num">${r.rooms ?? "—"}</td>
+        <td>${r.land_purpose ?? "—"}</td>
+        <td class="num">${r.area} ${r.type==="Земельный участок"?"сот.":"м²"}</td>
+        <td class="num">${fmtTenge(r.price)}</td>
+        <td class="num">${fmtTenge(r.price_per_unit)}</td>
+        <td class="num">${fmtDate(r.date)}</td>
+        <td><span class="src-tag">демо</span></td>
+      </tr>`).join("");
+
+    wrap.innerHTML = `
+      <table class="objects">
+        <thead>
+          <tr>
+            <th>Регион</th><th>Нас. пункт</th><th>Вид</th><th class="num">Год</th>
+            <th>Материал</th><th class="num">Комнат</th><th>Назначение</th>
+            <th class="num">Площадь</th><th class="num">Цена</th><th class="num">Цена/ед.</th>
+            <th class="num">Дата</th><th>Источник</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="pagination">
+        <div class="info">Показано ${start+1}–${Math.min(start+PAGE_SIZE, sorted.length)} из ${sorted.length}</div>
+        <div class="controls">
+          <button id="pg-prev" ${state.page<=1?"disabled":""}>← Назад</button>
+          <span class="page-info">стр. ${state.page} / ${totalPages}</span>
+          <button id="pg-next" ${state.page>=totalPages?"disabled":""}>Вперёд →</button>
+        </div>
+      </div>
+    `;
+
+    const prev = document.getElementById("pg-prev");
+    const next = document.getElementById("pg-next");
+    if(prev) prev.addEventListener("click", ()=>{ state.page--; renderTable(filtered); });
+    if(next) next.addEventListener("click", ()=>{ state.page++; renderTable(filtered); });
+  }
+
+  /* =========================================================
+     9. ГЛАВНЫЙ РЕНДЕР + СОСТОЯНИЕ "НЕТ ДАННЫХ"
+     ========================================================= */
+
+  function renderAll(){
+    const filtered = getFiltered();
+
+    renderKPIs(filtered);
+
+    const contentIds = ["line-chart-wrap","bar-chart-wrap","donut-type-wrap","donut-wall-wrap","donut-rooms-wrap"];
+
+    if(filtered.length===0){
+      document.getElementById("line-chart-wrap").innerHTML = "";
+      emptyStateBlock(document.getElementById("line-chart-wrap"));
+      document.getElementById("bar-chart-wrap").innerHTML = `<div class="empty-state" style="padding:20px;"><span>Нет объектов по текущим фильтрам для графика/сравнения</span></div>`;
+      ["donut-type-wrap","donut-wall-wrap","donut-rooms-wrap"].forEach(id=>{
+        document.getElementById(id).innerHTML = `<div class="empty-state" style="padding:20px;"><span>Нет данных</span></div>`;
+      });
+      renderTable(filtered);
+      const tblWrap = document.getElementById("table-wrap");
+      tblWrap.innerHTML = `<div class="empty-state">
+        <div class="icon">∅</div>
+        <div><b>Нет данных по заданным фильтрам.</b><br>Попробуйте ослабить условия фильтрации.</div>
+        <button id="empty-reset">Сбросить фильтры</button>
+      </div>`;
+      document.getElementById("empty-reset").addEventListener("click", resetFilters);
+      renderRegionBar(getFiltered({ignoreRegion:true}));
+      return;
+    }
+
+    renderLine(filtered);
+    renderRegionBar(getFiltered({ignoreRegion:true}));
+    renderDonuts(filtered);
+    renderTable(filtered);
+  }
+
+  function emptyStateBlock(container){
+    container.innerHTML = `<div class="empty-state" style="padding:26px 10px;"><span>Нет данных для графика</span></div>`;
+  }
+
+  /* =========================================================
+     10. ОБРАБОТЧИКИ ФИЛЬТРОВ
+     ========================================================= */
+
+  function onFilterChange(){
+    state.page = 1;
+    updateFilterAvailability();
+    renderAll();
+  }
+
+  elRegion.addEventListener("change", ()=>{
+    state.region = elRegion.value;
+    state.locality = "";
+    populateLocalitySelect();
+    onFilterChange();
+  });
+  elLocality.addEventListener("change", ()=>{
+    state.locality = elLocality.value;
+    onFilterChange();
+  });
+  elType.addEventListener("change", ()=>{
+    state.type = elType.value;
+    onFilterChange();
+  });
+  elYearFrom.addEventListener("input", ()=>{
+    state.yearFrom = elYearFrom.value;
+    onFilterChange();
+  });
+  elYearTo.addEventListener("input", ()=>{
+    state.yearTo = elYearTo.value;
+    onFilterChange();
+  });
+  elWalls.addEventListener("change", (e)=>{
+    if(e.target && e.target.type==="checkbox"){
+      if(e.target.checked) state.walls.add(e.target.value);
+      else state.walls.delete(e.target.value);
+      onFilterChange();
+    }
+  });
+  elRooms.addEventListener("change", (e)=>{
+    if(e.target && e.target.type==="checkbox"){
+      if(e.target.checked) state.rooms.add(e.target.value);
+      else state.rooms.delete(e.target.value);
+      onFilterChange();
+    }
+  });
+  elLand.addEventListener("change", ()=>{
+    state.landPurpose = elLand.value;
+    onFilterChange();
+  });
+
+  function resetFilters(){
+    state.region=""; state.locality=""; state.type="";
+    state.yearFrom=""; state.yearTo="";
+    state.walls.clear(); state.rooms.clear(); state.landPurpose="";
+    state.page=1;
+    elRegion.value=""; elType.value=""; elYearFrom.value=""; elYearTo.value=""; elLand.value="";
+    elWalls.querySelectorAll("input").forEach(i=>i.checked=false);
+    elRooms.querySelectorAll("input").forEach(i=>i.checked=false);
+    populateLocalitySelect();
+    updateFilterAvailability();
+    renderAll();
+  }
+  document.getElementById("reset-btn").addEventListener("click", resetFilters);
+
+  const toggleBtn = document.getElementById("filters-toggle");
+  const appGrid = document.getElementById("app-grid");
+  const toggleIcon = document.getElementById("filters-toggle-icon");
+  toggleBtn.addEventListener("click", ()=>{
+    const collapsed = appGrid.classList.toggle("filters-collapsed");
+    toggleBtn.setAttribute("aria-expanded", String(!collapsed));
+    toggleIcon.textContent = collapsed ? "▸" : "▾";
+  });
+  if(window.matchMedia("(max-width:900px)").matches){
+    appGrid.classList.add("filters-collapsed");
+    toggleIcon.textContent = "▸";
+    toggleBtn.setAttribute("aria-expanded","false");
+  }
+
+  /* =========================================================
+     11. СТАРТ
+     ========================================================= */
+
+  renderTicker();
+  renderAll();
+
+})();
+</script>
+</body>
+</html>
